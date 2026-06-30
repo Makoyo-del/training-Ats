@@ -1,0 +1,51 @@
+# render.yaml — ResumeATS static site deployment
+# Docs: https://render.com/docs/blueprint-spec
+#
+# HOW IT WORKS:
+#   Render installs Node dependencies, runs `npm run build`, and serves
+#   the generated `dist/` folder as a global CDN-backed static site.
+#   There is NO separate backend service — everything is client-side.
+#
+# ENVIRONMENT VARIABLES:
+#   VITE_GEMINI_API_KEY is injected at build time by Vite (VITE_* prefix).
+#   It will be embedded in the compiled JS bundle (inherent to client-side
+#   Vite apps). Set it in the Render dashboard under Environment → Add
+#   Environment Variable. DO NOT commit your actual key — .env is gitignored.
+
+services:
+  - type: web
+    name: resume-ats
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+
+    # Pull requests can each get their own preview URL
+    pullRequestPreviewsEnabled: true
+
+    # SPA routing: every path falls back to index.html so React handles routing
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    # Security headers for a client-side app
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # Cache static JS/CSS chunks aggressively (Vite fingerprints filenames)
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+
+    # Environment variables — value is intentionally omitted here so it is
+    # NEVER stored in the repository. Set it in the Render dashboard.
+    envVars:
+      - key: VITE_GEMINI_API_KEY
+        sync: false   # Render will prompt you to enter the value manually
