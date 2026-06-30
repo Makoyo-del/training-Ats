@@ -32,7 +32,7 @@ app.use(
 app.use(express.static(DIST));
 
 // ── SPA fallback — any unmatched path returns index.html ─────────────────
-app.get('*', (_req, res) => {
+app.use((_req, res) => {
   res.sendFile(join(DIST, 'index.html'));
 });
 
